@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Read Gradle version from wrapper properties
+        id: wrapper
+        run: |
+          version=$(sed -nE 's|^distributionUrl=.*/gradle-([0-9.]+)-[a-z]+[.]zip.*|\1|p' gradle/wrapper/gradle-wrapper.properties)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ steps.wrapper.outputs.version }}
+      - run: gradle --no-daemon build
